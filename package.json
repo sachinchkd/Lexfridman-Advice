@@ -1,0 +1,16 @@
+{
+  "name": "advice-atlas",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "concurrently -n web,api -c blue,green \"pnpm --filter web dev\" \"cd apps/api && uv run uvicorn app.main:app --reload --port 8000\"",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "cd apps/api && uv run uvicorn app.main:app --reload --port 8000",
+    "lint": "pnpm --filter web lint",
+    "build": "pnpm --filter web build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
