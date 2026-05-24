@@ -5,8 +5,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Advice Atlas",
-  description: "Interactive visualization dashboard for expert advice quotes.",
+  title: "Lex Quotes",
+  description: "Interactive quote explorer with daily inspiration and chart-based filtering.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

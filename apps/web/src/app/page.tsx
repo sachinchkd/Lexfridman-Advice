@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Activity, Database, Gauge, Network, Search, Tags } from "lucide-react";
 
 import { ExpertBarChart } from "@/components/dashboard/expert-bar-chart";
@@ -10,6 +10,7 @@ import { KeywordExplorer } from "@/components/dashboard/keyword-explorer";
 import { MetricCard } from "@/components/dashboard/metric-card";
 import { NetworkChart } from "@/components/dashboard/network-chart";
 import { QuoteGrid } from "@/components/dashboard/quote-grid";
+import { QuoteOfTheDay } from "@/components/dashboard/quote-of-the-day";
 import { QuoteMapChart } from "@/components/dashboard/quote-map-chart";
 import { SankeyChart } from "@/components/dashboard/sankey-chart";
 import { ThemeBarChart } from "@/components/dashboard/theme-bar-chart";
@@ -44,15 +45,47 @@ export default function HomePage() {
   const sankey = useQuery({ queryKey: ["sankey"], queryFn: getSankeyEdges });
   const quoteMap = useQuery({ queryKey: ["quote-map"], queryFn: getQuoteMap });
   const network = useQuery({ queryKey: ["network"], queryFn: getNetwork });
+  const quoteOfTheDay = useQuery({
+    queryKey: ["quote-of-the-day"],
+    queryFn: () => getQuotes({ limit: 100 }),
+  });
   const quotes = useQuery({
     queryKey: ["quotes", { theme, expert, tone, keyword, q }],
     queryFn: () => getQuotes({ theme, expert, tone, keyword, q, limit: 60 }),
   });
 
+  const previousDrilldownFilters = useRef({ theme, expert, tone, keyword });
+
+  useEffect(() => {
+    const previous = previousDrilldownFilters.current;
+    const changed =
+      previous.theme !== theme ||
+      previous.expert !== expert ||
+      previous.tone !== tone ||
+      previous.keyword !== keyword;
+
+    previousDrilldownFilters.current = { theme, expert, tone, keyword };
+
+    if (!changed) return;
+
+    window.requestAnimationFrame(() => {
+      document.getElementById("quotes")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }, [theme, expert, tone, keyword]);
+
   return (
     <main className="quote-gradient min-h-screen px-4 py-8 md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
         <Hero />
+
+        {quoteOfTheDay.data ? (
+          <QuoteOfTheDay quotes={quoteOfTheDay.data.items} />
+        ) : (
+          <Skeleton className="h-72 rounded-2xl" />
+        )}
 
         {overview.data ? (
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -73,21 +106,21 @@ export default function HomePage() {
         <FilterBar />
 
         <section className="grid gap-6 xl:grid-cols-2">
-          <DashboardCard title="Advice Themes" description="Click a bar to filter the exact quotes behind that theme." icon={<Tags className="h-5 w-5" />}>
+          <DashboardCard title="Quote Themes" description="Click a bar to filter and reveal the exact quotes behind that theme." icon={<Tags className="h-5 w-5" />}>
             {themes.data ? <ThemeBarChart data={themes.data} /> : <Skeleton className="h-[340px]" />}
           </DashboardCard>
 
-          <DashboardCard title="Top Expert Fields" description="See which guest backgrounds appear most often." icon={<Database className="h-5 w-5" />}>
+          <DashboardCard title="Top Expert Fields" description="Click a bar to filter quotes by guest background." icon={<Database className="h-5 w-5" />}>
             {experts.data ? <ExpertBarChart data={experts.data} /> : <Skeleton className="h-[340px]" />}
           </DashboardCard>
         </section>
 
         <section className="grid gap-6 xl:grid-cols-3">
-          <DashboardCard title="Tone Distribution" description="A quick emotional read of the dataset." icon={<Activity className="h-5 w-5" />}>
+          <DashboardCard title="Tone Distribution" description="Click a slice to reveal quotes with that tone." icon={<Activity className="h-5 w-5" />}>
             {tones.data ? <ToneChart data={tones.data} /> : <Skeleton className="h-[300px]" />}
           </DashboardCard>
 
-          <DashboardCard title="Theme Treemap" description="Bigger blocks mean more quotes in that topic." icon={<Gauge className="h-5 w-5" />} className="xl:col-span-2">
+          <DashboardCard title="Theme Treemap" description="Click a block to filter quotes in that topic." icon={<Gauge className="h-5 w-5" />} className="xl:col-span-2">
             {treemap.data ? <TreemapChart data={treemap.data} /> : <Skeleton className="h-[340px]" />}
           </DashboardCard>
         </section>
@@ -96,7 +129,7 @@ export default function HomePage() {
           {keywords.data ? <KeywordExplorer data={keywords.data} /> : <Skeleton className="h-32" />}
         </DashboardCard>
 
-        <DashboardCard title="Expert Field → Theme Sankey" description="This shows how guest backgrounds connect to advice themes." icon={<Network className="h-5 w-5" />}>
+        <DashboardCard title="Expert Field → Theme Sankey" description="Click a node or flow to filter the connected quotes." icon={<Network className="h-5 w-5" />}>
           {sankey.data ? <SankeyChart data={sankey.data} /> : <Skeleton className="h-[420px]" />}
         </DashboardCard>
 
@@ -110,7 +143,7 @@ export default function HomePage() {
           </DashboardCard>
         </section>
 
-        <section className="space-y-4">
+        <section id="quotes" className="scroll-mt-8 space-y-4">
           {quotes.data ? (
             <QuoteGrid quotes={quotes.data.items} total={quotes.data.total} />
           ) : (
@@ -131,10 +164,10 @@ function Hero() {
     <section className="overflow-hidden rounded-3xl border bg-card/90 p-8 shadow-sm backdrop-blur">
       <div className="max-w-3xl">
         <Badge variant="secondary">Modern data product starter</Badge>
-        <h1 className="mt-5 text-4xl font-black tracking-tight md:text-6xl">Advice Atlas</h1>
+        <h1 className="mt-5 text-4xl font-black tracking-tight md:text-6xl">Lex Quotes</h1>
         <p className="mt-5 text-lg leading-8 text-muted-foreground">
-          Turn a small podcast advice dataset into an interactive visual explorer. Start from a
-          first-glance overview, click into charts, and reveal the exact quotes behind every insight.
+          Explore a living quote dashboard with daily inspiration, interactive charts, and filtered
+          quote discovery behind every insight.
         </p>
       </div>
     </section>
